@@ -1,9 +1,10 @@
 ﻿using Microsoft.Data.Sqlite;
 using System;
 
-namespace SQLite_Connection{
+namespace SaveOSC.SQL_Integration
+{
 
-    public class SQLite_Integration : IDisposable 
+    public class SQLite_Connection : IDisposable 
     {
         private SqliteConnection dbConnection;
         private SqliteCommand cachedInsertCommand;
@@ -11,43 +12,59 @@ namespace SQLite_Connection{
         private SqliteParameter passed_Value;
         private SqliteCommand cachedSelectCommand;
         private SqliteCommand cachedClearCommand;
+        private SqliteCommand cachedUpdateCommand;
+        private string TableName;
+        public string[] Parameters;
 
 
-        private void InitializePreview()
+        public SQLite_Connection(string dbDataSource, string dbModeType, string dbCacheType, string dbCategoryName)
         {
-            //Creates table within volatile memory (:memory:)
-            dbConnection = new SqliteConnection("Data Source=SaveOSC_Preview; Mode = Memory; Cache = Shared");
+            TableName = dbCategoryName;
+
+            //Initializes the data base with the designated source,types, and name
+            dbConnection = new SqliteConnection($"Data Source={dbDataSource}; Mode = {dbModeType}; Cache = {dbCacheType}");
             dbConnection.Open();
 
-            // Creates Table for Current Avatar Parameter Preview
-            using var command = dbConnection.CreateCommand();
-            command.CommandText =
-                "CREATE TABLE IF NOT EXISTS OscSavePreview (Address TEXT PRIMARY KEY, Value TEXT)";
-            command.ExecuteNonQuery();
+            
+            // Creates Table to store parameter Address and Value
+            using var createCommand = dbConnection.CreateCommand();
+            createCommand.CommandText =
+                $"CREATE TABLE IF NOT EXISTS {TableName} (Address TEXT PRIMARY KEY, Value INTEGER)";
+            createCommand.ExecuteNonQuery();
 
+            //Cached SQL Command functions
             cached_OscToSQL_PassData();
             cached_ReadTable();
-            cached_ClearDB();
         }
+
 
         public void Dispose()
         {
             cachedInsertCommand?.Dispose();
             cachedSelectCommand?.Dispose();
-            cachedClearCommand?.Dispose();
+
             dbConnection.Close();
             dbConnection.Dispose();
+        }
+
+        public void WAL()
+        {
+            //Enables Write Ahead Logging (WAL)
+            using var pragmaCommand = dbConnection.CreateCommand();
+            pragmaCommand.CommandText =
+                "PRAGMA journal_mode=WAL;";
+            pragmaCommand.ExecuteNonQuery();
         }
 
 
         private void cached_ReadTable()
         {
-            //Init Command
             cachedSelectCommand = dbConnection.CreateCommand();
-            cachedSelectCommand.CommandText = "SELECT Address, Value FROM OscSavePreview";
+            cachedSelectCommand.CommandText = $"SELECT Address, Value FROM {TableName}";
         }
         private void ReadTable()
         {
+            //Executes through cached_OscToSQL_PassData()
             //loops though DB to write addresses and values into terminal 
             using (var reader = cachedSelectCommand.ExecuteReader())
             {
@@ -63,19 +80,17 @@ namespace SQLite_Connection{
                 }
             }
         }
-    
+
 
         private void cached_OscToSQL_PassData()
         {
             /*
-            * Pass data to OscSavePreview Table (Address,Value)
             * If Address is the same, it'll keep current Address and update Value to its new state
             * Address and Value received from OscToSQL_PassData()
-            * Command cached during InitializePreview()
            */
             cachedInsertCommand = dbConnection.CreateCommand();
-            cachedInsertCommand.CommandText = @"
-                INSERT INTO OscSavePreview (Address, Value)
+            cachedInsertCommand.CommandText = $@"
+                INSERT INTO {TableName} (Address, Value)
                 VALUES ($Address, $Value)
                 ON CONFLICT (Address) DO UPDATE SET VALUE = excluded.Value";
             passed_Address = cachedInsertCommand.Parameters.Add("$Address", SqliteType.Text);
@@ -83,7 +98,7 @@ namespace SQLite_Connection{
         }
         public void OscToSQL_PassData(string addAddress, object addValue)
         {
-            //Passes data through cachedInsertCommand and executes
+            //Executes through cached_OscToSQL_PassData()
             passed_Address.Value = addAddress;
             passed_Value.Value = addValue;
 
@@ -92,22 +107,15 @@ namespace SQLite_Connection{
         }
 
 
-        private void cached_ClearDB()
+        public void ClearDB()
         {
             //Clears Preview Database
             cachedClearCommand = dbConnection.CreateCommand();
-            cachedClearCommand.CommandText = @"
-            DELETE FROM OscSavePreview";
-        }
-        public void ClearDB()
-        {
+            cachedClearCommand.CommandText = $@"
+            DELETE FROM {TableName}";
             cachedClearCommand.ExecuteNonQuery();
         }
-    
 
-    public SQLite_Integration()
-        {
-            InitializePreview();
-        }
+
     }
 }

@@ -13,7 +13,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Folder Include="SQLite_Integration\SaveOSC_Categories\" />
+    <Folder Include="SQL_Integration\SaveOSC_Categories\" />
   </ItemGroup>
 
 </Project>
