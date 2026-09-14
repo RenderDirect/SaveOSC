@@ -24,13 +24,14 @@ namespace SaveOSC.SQL_Integration
 
         private void OscDataSubscribe(string address, object value)
         {
-            if (address.Contains("avatar/change"))
+            if (address == "/avatar/change")
             {
-                Console.Clear();
                 OSC_SQLPassing.ClearDB();
             }
+            Console.Clear();
 
             OSC_SQLPassing.OscToSQL_PassData(address, value);
+            OSC_SQLPassing.ReadTable();
         }
 
 

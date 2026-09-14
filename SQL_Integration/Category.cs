@@ -8,22 +8,28 @@ namespace SaveOSC.SQL_Integration
 {
     public class Category
     {
-        private SQLite_Connection CreateCategory;
+        private SQLite_Connection categorySQL_DB;
         private OSC_Communication OSC;
+        public string[] parameters;
+
         public Category(string Name, OSC_Communication master_OSC) {
 
             //Creates database file
-            CreateCategory = new(databasePath(Name), "ReadWriteCreate", "Private", Name);
-            CreateCategory.WAL();
+            categorySQL_DB = new(databasePath(Name), "ReadWriteCreate", "Private", Name);
+            categorySQL_DB.WAL();
             OSC = master_OSC;
 
-            master_OSC.receivedParameters += ReadParams;
+            //Event Actions
+            master_OSC.receivedParameters += FilterParams;
+            master_OSC.reloadAction += updateParametersFromCategory;
         }
 
         public void Dispose()
         {
-            CreateCategory?.Dispose();
-            OSC.receivedParameters -= ReadParams;
+            //Dispose runs categorySQL_DB dispose and cleans event actions
+            categorySQL_DB?.Dispose();
+            OSC.receivedParameters -= FilterParams;
+            OSC.reloadAction -= updateParametersFromCategory;
         }
 
         private string databasePath(string Name)
@@ -34,20 +40,30 @@ namespace SaveOSC.SQL_Integration
             {
                 System.IO.Directory.CreateDirectory(targetFolder);
             }
-            string exactFilePath = System.IO.Path.Combine(targetFolder, $"{Name}.db");
+            string filePath = System.IO.Path.Combine(targetFolder, $"{Name}.db");
 
-            return exactFilePath;
+            return filePath;
         }
 
-        private void ReadParams(string address, object value)
+        private void FilterParams(string address, object value)
         {
             //Searches through the array to find what matching parameters are avalaible to update
-            foreach (string param in CreateCategory.Parameters)
+            foreach (string param in parameters)
             {
                 if (address.Contains($"/parameters/{param}"))
                 {
-                    CreateCategory.OscToSQL_PassData(address, value);
+                    categorySQL_DB.OscToSQL_PassData(address, value);
                 }
+            }
+        }
+
+
+        public void updateParametersFromCategory()
+        {
+            //Sends value from Enumerate to OSC sender
+            foreach (var (address, value) in categorySQL_DB.UpdateTable())
+            {
+                OSC.SendOscMessage(address, value);
             }
         }
 
