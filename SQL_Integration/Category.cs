@@ -1,4 +1,6 @@
-﻿using SaveOSC_Communication;
+﻿using BlobHandles;
+using Microsoft.VisualBasic;
+using SaveOSC_Communication;
 using System;
 using System.Collections.Generic;
 using System.Data.Common;
@@ -10,8 +12,8 @@ namespace SaveOSC.SQL_Integration
     {
         private SQLite_Connection categorySQL_DB;
         private OSC_Communication OSC;
-        public string[] parameters;
-
+        //public string[] parameters;
+        public HashSet <BlobString> parameters=new HashSet<BlobString>();
         public Category(string Name, OSC_Communication master_OSC) {
 
             //Creates database file
@@ -45,22 +47,21 @@ namespace SaveOSC.SQL_Integration
             return filePath;
         }
 
-        private void FilterParams(string address, object value)
+        private void FilterParams(BlobString address, object value)
         {
             //Searches through the array to find what matching parameters are avalaible to update
-            foreach (string param in parameters)
-            {
-                if (address.Contains($"/parameters/{param}"))
+            //Database Input
+                if (parameters.Contains(address))
                 {
                     categorySQL_DB.OscToSQL_PassData(address, value);
                 }
-            }
         }
 
 
         public void updateParametersFromCategory()
         {
             //Sends value from Enumerate to OSC sender
+            //Database Output
             foreach (var (address, value) in categorySQL_DB.UpdateTable())
             {
                 OSC.SendOscMessage(address, value);

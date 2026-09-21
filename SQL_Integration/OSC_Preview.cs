@@ -1,4 +1,4 @@
-﻿using Rug.Osc;
+﻿using BlobHandles;
 using SaveOSC_Communication;
 using System;
 
@@ -22,9 +22,9 @@ namespace SaveOSC.SQL_Integration
         }
 
 
-        private void OscDataSubscribe(string address, object value)
+        private void OscDataSubscribe(BlobString address, object value)
         {
-            if (address == "/avatar/change")
+            if (address == OSC.reloadCondition)
             {
                 OSC_SQLPassing.ClearDB();
             }

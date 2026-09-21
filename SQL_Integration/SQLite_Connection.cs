@@ -1,5 +1,7 @@
-﻿using Microsoft.Data.Sqlite;
+﻿using BlobHandles;
+using Microsoft.Data.Sqlite;
 using System;
+using System.Data;
 
 namespace SaveOSC.SQL_Integration
 {
@@ -112,10 +114,10 @@ namespace SaveOSC.SQL_Integration
             passed_Address = cachedInsertCommand.Parameters.Add("$Address", SqliteType.Text);
             passed_Value = cachedInsertCommand.Parameters.Add("$Value", SqliteType.Integer);
         }
-        public void OscToSQL_PassData(string addAddress, object addValue)
+        public void OscToSQL_PassData(BlobString addAddress, object addValue)
         {
             //Executes through cached_OscToSQL_PassData()
-            passed_Address.Value = addAddress;
+            passed_Address.Value = addAddress.ToString();
             passed_Value.Value = addValue;
 
             cachedInsertCommand.ExecuteNonQuery();
