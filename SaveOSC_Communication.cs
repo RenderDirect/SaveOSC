@@ -1,100 +1,159 @@
-﻿using Rug.Osc;
-using System.Threading;
-using System.Net;
+﻿using BlobHandles;
+using BuildSoft.OscCore;
+using Newtonsoft.Json.Linq;
 using SaveOSC.SQL_Integration;
+using System.Collections.Generic;
+using System.Net;
+using System.Text;
+
 
 
 namespace SaveOSC_Communication { 
     public class OSC_Communication
     {
-        public OscReceiver saveOSC_Receiver;
-        private OscSender saveOSC_Sender;
-        private Thread threadRun;
-        public event Action<string, object> receivedParameters;
+        public OscServer oSC_Receiver;
+        private OscClient saveOSC_Sender;
+        public event Action<BlobString, object> receivedParameters;
         public event Action reloadAction;
-         
+        public static string OscHost = "127.0.0.1";
+        public static int sendingPort = 9000;
+        public static int receivingPort = 9001;
+        static string[] blacklist = { "SyncDataBool", "SyncDataNum", "TC_current_tracking", "Velocity", "Angular", "Go/", "Grounded", "Voice", "Upright", "Viseme" };
         
 
+
         //Blacklists unwanted values from being passthrough
-        string[] blacklist = { "SyncData", "SyncIndex", "current_tracking", "FT", "Velocity", "Angular", "Go/", "Grounded", "Upright", "Viseme", "Voice" };
-    
-    
+        //public BlobString[] blacklist = new BlobString[] {
+        //    new BlobString("/avatar/parameters/VF52_SyncData"),
+        //    new BlobString("SyncIndex"),
+        //    new BlobString("current_tracking"),
+        //    new BlobString("FT"),
+        //    new BlobString("Velocity"),
+        //    new BlobString("Angular"),
+        //    new BlobString("Go/"),
+        //    new BlobString("Grounded"),
+        //    new BlobString("Upright"),
+        //    new BlobString("Viseme"),
+        //    new BlobString("Voice")
+        //};
+        public BlobString reloadCondition = new("/avatar/change");
+        
+
+
         public OSC_Communication()
         {
-            //Standard receiving port for VRChat
-            saveOSC_Receiver = new OscReceiver(9001);
-            saveOSC_Receiver.Connect();
+            //OSC Receiving port
+            oSC_Receiver = OscServer.GetOrCreate(receivingPort);
 
-            //Standard sending port for VRChat
-            saveOSC_Sender = new OscSender(IPAddress.Loopback, 0, 9000);
-            saveOSC_Sender.Connect();
+            //OSC Sending Port
+            saveOSC_Sender = new OscClient(OscHost, sendingPort);
 
+            byte[][] blacklistConvert = new byte[blacklist.Length][];
+            for (int i = 0; i < blacklist.Length; i++) 
+            {
+                blacklistConvert[i]=Encoding.UTF8.GetBytes(blacklist[i]);
+            }
+
+            //I'm tired boss
+                ListenLoop();
             
-            threadRun = new Thread(ListenLoop) { IsBackground = true };
-            threadRun.Start();
 
-            
+
         }
     
         private void ListenLoop()
         {
-            //Listens to OSC receiver constantly and passes data to SQLite DB after filtering through blacklist
-            while (saveOSC_Receiver.State == OscSocketState.Connected)
+
+            oSC_Receiver.AddMonitorCallback((address, value) =>
             {
-                OscPacket packet = saveOSC_Receiver.Receive();
-                
-                //Filter OscPacket to OscMessage 
-                if (packet is OscMessage message)
+                //ReadOnlySpan<byte> addressSpan = address;
+                //
+                //
+                //foreach (string item in blacklist)
+                //{
+                //    if (address.ToString().Contains(item))
+                //    {
+                //        return;
+                //    }
+                //}
+
+
+                //Detects if an avatar switch happened || Condition for updating values with saved ones
+                if (address == reloadCondition)
                 {
-                    bool blacklisted = false;
-                    foreach (string item in blacklist)
+                    //Detects if an Avatar change or Reset occured
+                    Console.Clear();
+                    Console.WriteLine("Avatar Changed");
+                    
+                    Task.Run(async () =>
                     {
-                        if (message.Address.Contains(item)) { 
-                        //Verifies blacklist and if found, sets true
-                        blacklisted = true;
-                        break;
-                        }
-                    }
-
-
-                    if (!blacklisted) {
-                        //Detects if an avatar switch happened || Condition for updating values with saved ones
-                        if (message.Address == "/avatar/change")
-                        {
-                            //Detects if an Avatar change or Reset occured
-                            Console.Clear();
-                            Console.WriteLine("Avatar Changed");
-
-                            Task.Run(async () =>
-                            {
-                                await Task.Delay(1500); //1.5 second delay in order to Allow Avatar animator to load
-                                reloadAction?.Invoke();
-                            });
-                        }
-                        //Passes String Address and Object Count/Value
-                        receivedParameters?.Invoke(message.Address, message.Count > 0 ? message[0] : "No Value");
-                    }
+                        Console.WriteLine("AsyncTest");
+                        await Task.Delay(1500); //1.5 second delay in order to Allow Avatar animator to load
+                        //saveOSC_Sender.Send("/avatar/eyeheight", 915);
+                        reloadAction?.Invoke();
+                    });
                 }
-            }
+                //Passes String Address and Value
+
+                if (value.ElementCount == 0) return; 
+
+                object? actualValue = value.GetTypeTag(0) switch
+                {
+                    TypeTag.Float32 => value.ReadFloatElement(0),
+                    TypeTag.Int32 => value.ReadIntElement(0),
+                    TypeTag.True => true,
+                    TypeTag.False => false,
+                    TypeTag.String => value.ReadStringElement(0),
+                    _ => null
+                };
+
+                if (actualValue != null) 
+                {
+                    receivedParameters?.Invoke(address, actualValue);
+                }
+               
+
+
+            });
         }
 
         public void SendOscMessage(string addressing, object values)
         {
+            Console.WriteLine(addressing);
+            Console.WriteLine(values);
 
-            //Conversion of Long and Doubles for VRChat. Notice: Might change/remove soon since VRChat will make updates regarding this subject.
-            object valueConversion = values switch
+            switch (values)
             {
 
-                long longToInt => (int)longToInt, 
-                double doubleToFloat => (float)doubleToFloat,
-                _ => values
-            };
-            
-            //Passes address and convertedValue to be sent through OSC.
-            Console.WriteLine($"SendOscMessage: {addressing} {valueConversion}");
-            OscMessage message = new(addressing, valueConversion);
-            saveOSC_Sender.Send(message);
+                case int i:
+                    saveOSC_Sender.Send(addressing, i);
+                    Console.WriteLine($"SendOscMessage1: {addressing} {i}"); break;
+                case long l:
+                    saveOSC_Sender.Send(addressing, (int)l);
+                    Console.WriteLine($"SendOscMessage1: {addressing} {l}"); break;
+
+                case float f:
+                    saveOSC_Sender.Send(addressing, f);
+                    Console.WriteLine($"SendOscMessage2: {addressing} {f}"); break;
+
+                case bool b:
+                    saveOSC_Sender.Send(addressing, b);
+                    Console.WriteLine($"SendOscMessage3: {addressing} {b}"); break;
+
+                case double doub:
+                    saveOSC_Sender.Send(addressing, ((float)doub));
+                    Console.WriteLine($"SendOscMessage5: {addressing} {doub}"); break;
+
+                case string s:
+                    saveOSC_Sender.Send(addressing, s);
+                    Console.WriteLine($"SendOscMessage5: {addressing} {s}"); break;
+
+                default: 
+                    Console.WriteLine("Error, no compatible parameter value"); break;
+            }
+
         }
+
 
        
     }

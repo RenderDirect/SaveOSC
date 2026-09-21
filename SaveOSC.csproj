@@ -8,8 +8,9 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="BuildSoft.OscCore" Version="1.2.1.1" />
     <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.11" />
-    <PackageReference Include="Rug.Osc" Version="1.2.5" />
+    <PackageReference Include="VRCOscLib" Version="1.6.0" />
   </ItemGroup>
 
   <ItemGroup>
