@@ -30,7 +30,7 @@ namespace SaveOSC
 
             CategoryTest1.Dispose();
             CategoryTest2.Dispose();
-            Previewtesting.Dispose();
+           Previewtesting.Dispose();
 
         }
     }

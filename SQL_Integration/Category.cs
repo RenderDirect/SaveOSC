@@ -1,5 +1,4 @@
 ﻿using BlobHandles;
-using Microsoft.VisualBasic;
 using SaveOSC_Communication;
 using System;
 using System.Collections.Generic;
@@ -24,6 +23,7 @@ namespace SaveOSC.SQL_Integration
             //Event Actions
             master_OSC.receivedParameters += FilterParams;
             master_OSC.reloadAction += updateParametersFromCategory;
+            updateParametersFromCategory();
         }
 
         public void Dispose()
