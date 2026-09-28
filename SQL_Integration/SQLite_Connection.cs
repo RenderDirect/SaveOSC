@@ -8,7 +8,7 @@ namespace SaveOSC.SQL_Integration
 
     public class SQLite_Connection : IDisposable 
     {
-        private SqliteConnection dbConnection;
+        public SqliteConnection SQLite_DB;
         private SqliteCommand cachedInsertCommand;
         private SqliteParameter passed_Address;
         private SqliteParameter passed_Value;
@@ -21,14 +21,14 @@ namespace SaveOSC.SQL_Integration
             tableName = dbCategoryName;
 
             //Initializes the data base with the designated source,types, and name
-            dbConnection = new SqliteConnection($"Data Source={dbDataSource}; Mode = {dbModeType}; Cache = {dbCacheType}");
-            dbConnection.Open();
+            SQLite_DB = new SqliteConnection($"Data Source={dbDataSource}; Mode = {dbModeType}; Cache = {dbCacheType};");
+            SQLite_DB.Open();
 
             
             // Creates Table to store parameter Address and Value
-            using var createCommand = dbConnection.CreateCommand();
+            using var createCommand = SQLite_DB.CreateCommand();
             createCommand.CommandText =
-                $"CREATE TABLE IF NOT EXISTS {tableName} (Address TEXT PRIMARY KEY, Value INTEGER)";
+                $"CREATE TABLE IF NOT EXISTS {tableName} (Address TEXT PRIMARY KEY, Value INTEGER);";
             createCommand.ExecuteNonQuery();
 
             //Cached SQL Command functions
@@ -42,50 +42,23 @@ namespace SaveOSC.SQL_Integration
             cachedInsertCommand?.Dispose();
 
 
-            dbConnection.Close();
-            dbConnection.Dispose();
+            SQLite_DB.Close();
+            SQLite_DB.Dispose();
         }
 
         public void WAL()
         {
             //Enables Write Ahead Logging (WAL)
-            using (var pragmaCommand = dbConnection.CreateCommand()) {  ;
+            using (var pragmaCommand = SQLite_DB.CreateCommand()) {  ;
                 pragmaCommand.CommandText ="PRAGMA journal_mode=WAL;";
                 pragmaCommand.ExecuteNonQuery();
-            }
-        }
-
-        public void ReadTable()
-        {
-            //Executes through cached_OscToSQL_PassData()
-            //loops though DB to write addresses and values into terminal 
-            Console.Clear();
-            {
-                using (var readCommand = dbConnection.CreateCommand())
-                {
-                    readCommand.CommandText = $"SELECT Address,Value FROM {tableName}";
-                    using (var reader = readCommand.ExecuteReader())
-                    {
-                        //Runs before loop to clear prior elements from console that are not in DB anymore.
-
-                        while (reader.Read())
-                        {
-
-                            string address = reader.GetString(0);
-                            object value = reader.GetString(1);
-
-
-                            Console.WriteLine($"Address: {address}, Value: {value}");
-                        }
-                    }
-                }
             }
         }
 
         public IEnumerable <(string address, object value)> UpdateTable()
         {
             //Sends rows of db table to event action which then passes to OSC sender to restore parameters
-            using (var tableUpdate = dbConnection.CreateCommand())
+            using (var tableUpdate = SQLite_DB.CreateCommand())
             {
                 tableUpdate.CommandText = $"SELECT Address, Value FROM {tableName};";
 
@@ -106,11 +79,11 @@ namespace SaveOSC.SQL_Integration
             * If Address is the same, it'll keep current Address and update Value to its new state
             * Address and Value received from OscToSQL_PassData()
            */
-            cachedInsertCommand = dbConnection.CreateCommand();
+            cachedInsertCommand = SQLite_DB.CreateCommand();
             cachedInsertCommand.CommandText = $@"
                 INSERT INTO {tableName} (Address, Value)
                 VALUES ($Address, $Value)
-                ON CONFLICT (Address) DO UPDATE SET VALUE = excluded.Value";
+                ON CONFLICT (Address) DO UPDATE SET VALUE = excluded.Value;";
             passed_Address = cachedInsertCommand.Parameters.Add("$Address", SqliteType.Text);
             passed_Value = cachedInsertCommand.Parameters.Add("$Value", SqliteType.Integer);
         }
@@ -128,9 +101,9 @@ namespace SaveOSC.SQL_Integration
         public void ClearDB()
         {
             //Clears Preview Database
-            using (var clearCommand = dbConnection.CreateCommand())
+            using (var clearCommand = SQLite_DB.CreateCommand())
             {
-                clearCommand.CommandText = $"DELETE FROM {tableName}";
+                clearCommand.CommandText = $"DELETE FROM {tableName};";
                 clearCommand.ExecuteNonQuery();
             }
         }

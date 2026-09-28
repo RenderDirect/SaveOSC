@@ -46,11 +46,11 @@ namespace SaveOSC_Communication {
             //OSC Sending Port
             saveOSC_Sender = new OscClient(OscHost, sendingPort);
 
-            byte[][] blacklistConvert = new byte[blacklist.Length][];
-            for (int i = 0; i < blacklist.Length; i++) 
-            {
-                blacklistConvert[i]=Encoding.UTF8.GetBytes(blacklist[i]);
-            }
+            //byte[][] blacklistConvert = new byte[blacklist.Length][];
+            //for (int i = 0; i < blacklist.Length; i++) 
+            //{
+            //    blacklistConvert[i]=Encoding.UTF8.GetBytes(blacklist[i]);
+            //}
 
             //I'm tired boss
                 ListenLoop();
@@ -74,7 +74,7 @@ namespace SaveOSC_Communication {
                 //        return;
                 //    }
                 //}
-
+                
 
                 //Detects if an avatar switch happened || Condition for updating values with saved ones
                 if (address == reloadCondition)
