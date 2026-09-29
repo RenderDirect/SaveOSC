@@ -1,5 +1,6 @@
 ﻿using BlobHandles;
-using SaveOSC_Communication;
+using BuildSoft.OscCore;
+using SaveOSC.OSC;
 using System;
 using System.Collections.Generic;
 using System.Data.Common;
@@ -7,7 +8,7 @@ using System.Text;
 
 namespace SaveOSC.SQL_Integration
 {
-    public class Category
+    public class Category : IDisposable
     {
         private SQLite_Connection categorySQL_DB;
         private OSC_Communication OSC;
@@ -47,7 +48,7 @@ namespace SaveOSC.SQL_Integration
             return filePath;
         }
 
-        private void FilterParams(BlobString address, object value)
+        private void FilterParams(BlobString address, OscMessageValues value)
         {
             //Searches through the array to find what matching parameters are avalaible to update
             //Database Input

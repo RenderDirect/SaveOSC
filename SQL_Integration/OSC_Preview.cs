@@ -1,5 +1,6 @@
 ﻿using BlobHandles;
-using SaveOSC_Communication;
+using BuildSoft.OscCore;
+using SaveOSC.OSC;
 using System;
 
 namespace SaveOSC.SQL_Integration
@@ -22,15 +23,16 @@ namespace SaveOSC.SQL_Integration
         }
 
 
-        private void OscDataSubscribe(BlobString address, object value)
+        private void OscDataSubscribe(BlobString address, OscMessageValues value)
         {
             if (address == OSC.reloadCondition)
             {
                 SQLitePreviewDB.ClearDB();
             }
             Console.Clear();
-
-            SQLitePreviewDB.OscToSQL_PassData(address, value);
+                
+            
+            SQLitePreviewDB.OscToSQL_PassData(address.ToString(), value);
             ReadTable();
 
 

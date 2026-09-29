@@ -1,5 +1,7 @@
 ﻿using BlobHandles;
+using BuildSoft.OscCore;
 using Microsoft.Data.Sqlite;
+using SaveOSC.OSC;
 using System;
 using System.Data;
 
@@ -40,7 +42,6 @@ namespace SaveOSC.SQL_Integration
         public void Dispose()
         {
             cachedInsertCommand?.Dispose();
-
 
             SQLite_DB.Close();
             SQLite_DB.Dispose();
@@ -87,15 +88,29 @@ namespace SaveOSC.SQL_Integration
             passed_Address = cachedInsertCommand.Parameters.Add("$Address", SqliteType.Text);
             passed_Value = cachedInsertCommand.Parameters.Add("$Value", SqliteType.Integer);
         }
-        public void OscToSQL_PassData(BlobString addAddress, object addValue)
+        public void OscToSQL_PassData(BlobString addAddress, OscMessageValues addValue)
         {
             //Executes through cached_OscToSQL_PassData()
+
+            
             passed_Address.Value = addAddress.ToString();
-            passed_Value.Value = addValue;
+            passed_Value.Value = OSC_Conversion.ValueConvert(addValue);
 
             cachedInsertCommand.ExecuteNonQuery();
             
         }
+
+        public void OscToSQL_PassData(string addAddress, OscMessageValues addValue)
+        {
+            //Executes through cached_OscToSQL_PassData()
+
+            passed_Address.Value = addAddress;
+            passed_Value.Value = OSC_Conversion.ValueConvert(addValue);
+
+            cachedInsertCommand.ExecuteNonQuery();
+
+        }
+
 
 
         public void ClearDB()

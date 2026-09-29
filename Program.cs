@@ -1,6 +1,6 @@
 ﻿using System;
+using SaveOSC.OSC;
 using SaveOSC.SQL_Integration;
-using SaveOSC_Communication;
 
 namespace SaveOSC
 {
@@ -15,6 +15,8 @@ namespace SaveOSC
             Category CategoryTest1 = new Category("TestingTable", MasterOscCommunicator);
             CategoryTest1.parameters.Add(new BlobHandles.BlobString("/avatar/parameters/VRCLT_Enabled"));
             CategoryTest1.parameters.Add(new BlobHandles.BlobString("/avatar/parameters/Emotion"));
+            CategoryTest1.parameters.Add(new BlobHandles.BlobString("/avatar/parameters/TailFloorCollider"));
+            CategoryTest1.parameters.Add(new BlobHandles.BlobString("/avatar/parameters/Go/StandIdle"));
 
 
             PreviewWindow Previewtesting =new (MasterOscCommunicator);
