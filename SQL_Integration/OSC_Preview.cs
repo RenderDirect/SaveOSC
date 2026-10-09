@@ -2,14 +2,14 @@
 using BuildSoft.OscCore;
 using SaveOSC.OSC;
 using System;
+using System.Net.WebSockets;
 
 namespace SaveOSC.SQL_Integration
 {
     public class PreviewWindow : IDisposable
     {
-        private SQLite_Connection SQLitePreviewDB = new("SaveOSC_Preview", "Memory", "Shared", "Save_OSC_Preview");
         OSC_Communication OSC;
-
+        public Dictionary<string, object> PreviewDisplayDictionary = new();
         public PreviewWindow(OSC_Communication master_OSC)
         {
             OSC = master_OSC;
@@ -18,51 +18,26 @@ namespace SaveOSC.SQL_Integration
 
         public void Dispose()
         {
-            SQLitePreviewDB?.Dispose();
+            //SQLitePreviewDB?.Dispose();
             OSC.receivedParameters -= OscDataSubscribe;
         }
-
 
         private void OscDataSubscribe(BlobString address, OscMessageValues value)
         {
             if (address == OSC.reloadCondition)
             {
-                SQLitePreviewDB.ClearDB();
+                PreviewDisplayDictionary.Clear();
             }
             Console.Clear();
-                
-            
-            SQLitePreviewDB.OscToSQL_PassData(address.ToString(), value);
-            ReadTable();
+
+            string BlobToString=address.ToString();
+                PreviewDisplayDictionary[BlobToString] = OSC_Conversion.ValueConvert(value);
 
 
-        }
-
-        public void ReadTable()
-        {
-            //Executes through cached_OscToSQL_PassData()
-            //loops though DB to write addresses and values into terminal 
-            Console.Clear();
-            {
-                using (var readCommand = SQLitePreviewDB.SQLite_DB.CreateCommand())
-                {
-                    readCommand.CommandText = $"SELECT Address,Value FROM Save_OSC_Preview;";
-                    using (var reader = readCommand.ExecuteReader())
-                    {
-                        //Runs before loop to clear prior elements from console that are not in DB anymore.
-        
-                        while (reader.Read())
-                        {
-        
-                            string address = reader.GetString(0);
-                            object value = reader.GetString(1);
-        
-        
-                            Console.WriteLine($"Address: {address}, Value: {value}");
-                        }
-                    }
-                }
+            foreach (var(addr,valu) in PreviewDisplayDictionary) {
+                Console.WriteLine($"Address: {addr}, Value: {valu}");
             }
+
         }
 
     }
