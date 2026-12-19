@@ -1,0 +1,231 @@
+﻿<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:SaveOSC.ViewModels"
+        xmlns:local="using:SaveOSC.SQL_Integration"
+        xmlns:conv="using:SaveOSC"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d" d:DesignWidth="1100" d:DesignHeight="650"
+        x:Class="SaveOSC.Views.MainWindow"
+        x:DataType="vm:MainViewModel"
+        Icon="/Assets/avalonia-logo.ico"
+        Title="SaveOSC — Categories &amp; OSC Preview">
+
+    <Grid ColumnDefinitions="360,420" RowDefinitions="*"
+          IsEnabled="{Binding IsContentEnabled}">
+        <!-- ===== Left: Category manager ===== -->
+        <Grid Grid.Column="0" RowDefinitions="Auto,Auto,Auto,*" Margin="12">
+            <TextBlock Grid.Row="0" Text="Categories"
+                       FontSize="18" FontWeight="SemiBold" Margin="0,0,0,8"/>
+
+            <!-- New category -->
+            <StackPanel Grid.Row="1" Spacing="6" Margin="0,0,0,8">
+                <TextBox PlaceholderText="New category name"
+                         Text="{Binding NewCategoryName}"/>
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                    <Button Grid.Column="0"
+                            Content="+ Add Category"
+                            Command="{Binding AddCategoryCommand}"/>
+                    <Button Grid.Column="1"
+                            Content="Import Category"
+                            Click="ImportCategory_Click"/>
+                </Grid>
+            </StackPanel>
+
+            <TextBlock Grid.Row="2"
+                       Text="{Binding StatusMessage}"
+                       TextWrapping="Wrap"
+                       FontSize="11"
+                       Opacity="0.75"
+                       Margin="0,0,0,8"/>
+
+            <!-- Scrollable list of categories, expandable -->
+            <ScrollViewer Grid.Row="3"
+                          VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled">
+                <ItemsControl ItemsSource="{Binding Categories}"
+                              ItemTemplate="{StaticResource CategoryItemTemplate}"/>
+            </ScrollViewer>
+        </Grid>
+
+
+        <!-- ===== right: Live OSC preview ===== -->
+        <Grid Grid.Column="1" RowDefinitions="Auto,*,Auto" Margin="12">
+            <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,12">
+                <TextBlock Grid.Column="0" Text="OSC Preview"
+                           FontSize="18" FontWeight="SemiBold"/>
+                <Button Grid.Column="1"
+                        Content="Clear"
+                        Padding="12,4"
+                        Command="{Binding ClearPreviewCommand}"/>
+            </Grid>
+
+            <Grid Grid.Row="1" RowDefinitions="Auto,*">
+                <!-- Header row -->
+                <Grid Grid.Row="0" ColumnDefinitions="*,160" Background="#2D2D30">
+                    <TextBlock Grid.Column="0" Text="Address"
+                               FontWeight="SemiBold"
+                               Margin="8,6"
+                               Foreground="White"/>
+                    <TextBlock Grid.Column="1" Text="Value"
+                               FontWeight="SemiBold"
+                               Margin="8,6"
+                               Foreground="White"/>
+                </Grid>
+
+                <ListBox Grid.Row="1"
+                         ItemsSource="{Binding PreviewItems}"
+                         Background="Transparent"
+                         BorderThickness="0"
+                         ItemTemplate="{StaticResource PreviewItemTemplate}"/>
+            </Grid>
+
+            <TextBlock Grid.Row="2"
+                       x:Name="PreviewCountText"
+                       Text="{Binding PreviewCount}"
+                       FontSize="12"
+                       Opacity="0.7"
+                       Margin="0,8,0,0"/>
+        </Grid>
+    </Grid>
+
+
+
+
+    <Window.Resources>
+        <!-- Expandable category card: name on top, parameters directly below when expanded -->
+        <DataTemplate x:Key="CategoryItemTemplate" x:DataType="vm:CategoryItem">
+            <Border BorderBrush="#3A3A3D"
+                    BorderThickness="1"
+                    CornerRadius="6"
+                    Margin="0,0,0,8"
+                    Background="#1E1E1E">
+
+                <StackPanel Spacing="0">
+                    <!-- Category header (click name to expand/collapse) -->
+                    <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" Margin="4,0"
+                          PointerPressed="CategoryHeader_PointerPressed">
+                        <TextBlock Grid.Column="0"
+                                   Text="▸"
+                                   FontSize="14"
+                                   VerticalAlignment="Center"
+                                   Width="26"
+                                   RenderTransformOrigin="0.5,0.5">
+                            <TextBlock.RenderTransform>
+                                <RotateTransform Angle="{Binding IsExpanded, Converter={StaticResource ExpandArrow}}"/>
+                            </TextBlock.RenderTransform>
+                        </TextBlock>
+
+                        <!-- Name: shown as text normally, as an editable box when renaming -->
+                        <TextBlock Grid.Column="1"
+                                   Text="{Binding Name}"
+                                   FontWeight="SemiBold"
+                                   FontSize="14"
+                                   VerticalAlignment="Center"
+                                   Margin="4,0,8,0"
+                                   TextTrimming="CharacterEllipsis"
+                                   IsVisible="{Binding !IsRenaming}"/>
+                        <TextBox Grid.Column="1"
+                                 Text="{Binding RenameDraft}"
+                                 FontWeight="SemiBold"
+                                 FontSize="14"
+                                 VerticalAlignment="Center"
+                                 Margin="4,0,8,0"
+                                 IsVisible="{Binding IsRenaming}"
+                                 KeyDown="RenameBox_KeyDown"/>
+
+                        <!-- Save / Cancel appear only while renaming -->
+                        <Button Grid.Column="2"
+                                Content="✓"
+                                Width="26"
+                                Height="26"
+                                Padding="0"
+                                Background="Transparent"
+                                BorderThickness="0"
+                                ToolTip.Tip="Save new name"
+                                IsVisible="{Binding IsRenaming}"
+                                Command="{Binding CommitRenameCommand}"/>
+                        <Button Grid.Column="3"
+                                Content="✕"
+                                Width="26"
+                                Height="26"
+                                Padding="0"
+                                Background="Transparent"
+                                BorderThickness="0"
+                                ToolTip.Tip="Cancel rename"
+                                IsVisible="{Binding IsRenaming}"
+                                Command="{Binding CancelRenameCommand}"/>
+
+                        <Button Grid.Column="4"
+                            Content="⋮"
+                                Width="30"
+                                Height="30"
+                                Padding="0"
+                                Background="Transparent"
+                                BorderThickness="0"
+                            ToolTip.Tip="Category options"
+                            Click="CategoryMenu_Click"/>
+                    </Grid>
+
+                    <!-- Expanded content: parameter count, list, add box -->
+                    <StackPanel Spacing="6"
+                                Margin="6,0,6,8"
+                                IsVisible="{Binding IsExpanded}">
+                        <TextBlock Text="{Binding Parameters.Count}"
+                                   FontSize="11" Opacity="0.6"/>
+
+                        <ItemsControl ItemsSource="{Binding Parameters}"
+                                      ItemTemplate="{StaticResource ParameterItemTemplate}"/>
+
+                        <!-- Add a parameter -->
+                        <StackPanel Orientation="Horizontal" Spacing="6"
+                                    Margin="0,4,0,0">
+                            <TextBox PlaceholderText="/avatar/parameters/…"
+                                     HorizontalAlignment="Stretch"
+                                     VerticalAlignment="Center"
+                                     Text="{Binding NewParameterAddress}"/>
+                            <Button Content="Add"
+                                    Padding="10,4"
+                                    Command="{Binding AddParameterCommand}"/>
+                        </StackPanel>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </DataTemplate>
+
+        <DataTemplate x:Key="ParameterItemTemplate" x:DataType="vm:CategoryParameterItem">
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Grid.Column="0" Text="{Binding Address}"
+                           VerticalAlignment="Center"
+                           TextTrimming="CharacterEllipsis"
+                           Margin="4,2"/>
+                <Button Grid.Column="1"
+                        Content="×"
+                        Width="26"
+                        Height="24"
+                        Padding="0"
+                        Background="Transparent"
+                        BorderThickness="0"
+                        HorizontalAlignment="Right"
+                        Command="{Binding RemoveCommand}"/>
+            </Grid>
+        </DataTemplate>
+
+        <DataTemplate x:Key="PreviewItemTemplate" x:DataType="local:PreviewItem">
+            <Grid ColumnDefinitions="*,160" Margin="2">
+                <TextBlock Grid.Column="0" Text="{Binding Address}"
+                           VerticalAlignment="Center"
+                           TextTrimming="CharacterEllipsis"
+                           Margin="6,4"/>
+                <TextBlock Grid.Column="1" Text="{Binding Value}"
+                           VerticalAlignment="Center"
+                           TextTrimming="CharacterEllipsis"
+                           Margin="6,4"
+                           Foreground="#4EC9B0"/>
+            </Grid>
+        </DataTemplate>
+
+        <!-- ▸ (collapsed) vs ▾ (expanded) toggle for the category arrow -->
+        <conv:ExpandArrowConverter x:Key="ExpandArrow"/>
+    </Window.Resources>
+</Window>

@@ -23,14 +23,12 @@ namespace SaveOSC.OSC {
             Encoding.ASCII.GetBytes("SyncIndex"),
             Encoding.ASCII.GetBytes("TC_current_tracking"),
             Encoding.ASCII.GetBytes("Velocity"),
+            Encoding.ASCII.GetBytes("FT"),
             Encoding.ASCII.GetBytes("Angular"),
             Encoding.ASCII.GetBytes("Grounded"),
             Encoding.ASCII.GetBytes("Voice"),
             Encoding.ASCII.GetBytes("Upright"),
-            Encoding.ASCII.GetBytes("Viseme"),
-            Encoding.ASCII.GetBytes("FT"),
-
-
+            Encoding.ASCII.GetBytes("Viseme")
         };
 
         public BlobString reloadCondition = new("/avatar/change");
@@ -45,7 +43,6 @@ namespace SaveOSC.OSC {
             //OSC Sending Port
             saveOSC_Sender = new OscClient(OscHost, sendingPort);
 
-            //I'm tired boss
             Osc_Feedback();
         }
     
@@ -70,58 +67,51 @@ namespace SaveOSC.OSC {
                 if (address == reloadCondition)
                 {
                     //Detects if an Avatar change or Reset occured
-                    Console.Clear();
-                    Console.WriteLine("Avatar Changed");
                     
                     Task.Run(async () =>
                     {
-                        Console.WriteLine("AsyncTest");
                         await Task.Delay(1500); //1.5 second delay in order to Allow Avatar animator to load
-                        //saveOSC_Sender.Send("/avatar/eyeheight", 915);
                         reloadAction?.Invoke();
                     });
                 }
-                //Passes String Address and Value
 
+                //Passes String Address and Value
                 if (value.ElementCount == 0) return; 
 
-                    receivedParameters?.Invoke(address, value);
+                receivedParameters?.Invoke(address, value);
             });
         }
 
         public void SendOscMessage(string addressing, object values)
         {
-            Console.WriteLine(addressing);
-            Console.WriteLine(values);
-
             switch (values)
             {
 
                 case int i:
                     saveOSC_Sender.Send(addressing, i);
-                    Console.WriteLine($"SendOscMessage1: {addressing} {i}"); break;
+                    break;
                 case long l:
                     saveOSC_Sender.Send(addressing, (int)l);
-                    Console.WriteLine($"SendOscMessage1: {addressing} {l}"); break;
+                    break;
 
                 case float f:
                     saveOSC_Sender.Send(addressing, f);
-                    Console.WriteLine($"SendOscMessage2: {addressing} {f}"); break;
+                    break;
 
                 case bool b:
                     saveOSC_Sender.Send(addressing, b);
-                    Console.WriteLine($"SendOscMessage3: {addressing} {b}"); break;
+                    break;
 
                 case double doub:
                     saveOSC_Sender.Send(addressing, ((float)doub));
-                    Console.WriteLine($"SendOscMessage5: {addressing} {doub}"); break;
+                    break;
 
                 case string s:
                     saveOSC_Sender.Send(addressing, s);
-                    Console.WriteLine($"SendOscMessage5: {addressing} {s}"); break;
+                    break;
 
                 default: 
-                    Console.WriteLine("Error, no compatible parameter value"); break;
+                    break;
             }
 
         }
