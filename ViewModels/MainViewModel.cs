@@ -12,7 +12,7 @@ using System.Threading;
 namespace SaveOSC.ViewModels
 {
 
-    /// UI for Category parameters
+    // UI for Category parameters
     public partial class CategoryParameterItem : ObservableObject
     {
         private readonly CategoryItem _owner;
@@ -39,7 +39,7 @@ namespace SaveOSC.ViewModels
     }
 
 
-    /// UI of saved OSC category.
+    // UI of saved OSC category box.
     public partial class CategoryItem : ObservableObject
     {
         private readonly Category _inner;
@@ -53,11 +53,11 @@ namespace SaveOSC.ViewModels
         [ObservableProperty]
         public partial string NewParameterAddress { get; set; } = string.Empty;
 
-        ///True while the category name is being edited inline
+        // True while the category name is being edited inline
         [ObservableProperty]
         public partial bool IsRenaming { get; set; }
 
-        ///Copy of the name shown in the inline rename text box
+        // Copy of the name shown in the inline rename text box
         [ObservableProperty]
         public partial string RenameDraft { get; set; } = string.Empty;
 
@@ -98,7 +98,7 @@ namespace SaveOSC.ViewModels
         }
 
 
-        ///Inline rename: shows a text box in place of the category name.
+        // Inline rename: shows a text box in place of the category name.
         [RelayCommand]
         private void RenameCategory()
         {
@@ -106,7 +106,7 @@ namespace SaveOSC.ViewModels
             IsRenaming = true;
         }
 
-        /// Commits the inline rename via the owning view-model
+        // Commits the inline rename via the owning view-model
         [RelayCommand]
         private void CommitRename()
         {
@@ -116,7 +116,7 @@ namespace SaveOSC.ViewModels
         }
 
 
-        /// Aborts the inline rename, leaving the original name
+        // Aborts the inline rename, leaving the original name
         [RelayCommand]
         private void CancelRename()
         {
@@ -185,7 +185,7 @@ namespace SaveOSC.ViewModels
             {
                 string name = Path.GetFileNameWithoutExtension(file);
 
-                //prevents potential invalid category from crashing program
+                // prevents potential invalid category from crashing program
                 try
                 {
                     var category = new Category(name, _osc);
@@ -214,7 +214,7 @@ namespace SaveOSC.ViewModels
         public partial string StatusMessage { get; set; } = string.Empty;
 
 
-        /// Commits inline rename: validates the new name, renames the category,table,.SQLIte file, and updates UI
+        // Commits inline rename: validates the new name, renames the category,table,.SQLIte file, and updates UI
         internal void RenameCategoryRequested(CategoryItem item, string newName)
         {
             newName = (newName ?? string.Empty).Trim();
@@ -333,12 +333,12 @@ namespace SaveOSC.ViewModels
             _preview.Clear();
         }
 
-        //Drives root Grid's IsEnabled so the GUI is disabled when minimized
+        // Drives root Grid's IsEnabled so the GUI is disabled when minimized
         [ObservableProperty]
         public partial bool IsContentEnabled { get; set; } = true;
 
   
-        ///When minimized: pause the OSC preview
+        // When minimized: pause the OSC preview
         public void SetMinimized(bool minimized)
         {
             IsContentEnabled = !minimized;

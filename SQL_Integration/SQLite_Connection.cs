@@ -64,7 +64,7 @@ namespace SaveOSC.SQL_Integration
 
         public void CheckpointWAL()
         {
-            //Flush data in the write-ahead log into the main file
+            // Flush data in the write-ahead log into the main file
             if (SQLite_DB.State != ConnectionState.Open) return;
             using (var pragmaCommand = SQLite_DB.CreateCommand())
             {
@@ -131,7 +131,7 @@ namespace SaveOSC.SQL_Integration
         }
 
 
-        ///Rename also updates the cached SQL command automatically (same connection)
+        //Rename also updates the cached SQL command automatically (same connection)
         public void RenameTable(string newName)
         {
             if (string.IsNullOrWhiteSpace(newName)) return;

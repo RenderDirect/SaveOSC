@@ -9,7 +9,7 @@
         x:Class="SaveOSC.Views.MainWindow"
         x:DataType="vm:MainViewModel"
         Icon="/Assets/avalonia-logo.ico"
-        Title="SaveOSC — Categories &amp; OSC Preview">
+        Title="SaveOSC">
 
     <Grid ColumnDefinitions="360,420" RowDefinitions="*"
           IsEnabled="{Binding IsContentEnabled}">

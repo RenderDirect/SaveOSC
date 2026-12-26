@@ -16,7 +16,7 @@ namespace SaveOSC.SQL_Integration
         private string categoryName;
         private string categoryDatabasePath;
 
-        // Raised whenever the set of tracked parameters changes (add/remove).
+        // Called whenever the tracked parameters changes (add/remove)
         public event Action? ParametersChanged;
 
         public string Name => categoryName;
@@ -68,7 +68,7 @@ namespace SaveOSC.SQL_Integration
             Dispose(deleteDatabaseFiles: false);
         }
 
-        /// Detaches the category from OSC, closes the database, and optionally deletes the db file
+        // Detaches the category from OSC, closes the database, and optionally deletes the db file
         public void Dispose(bool deleteDatabaseFiles)
         {
             // Detach from OSC
@@ -78,7 +78,7 @@ namespace SaveOSC.SQL_Integration
 
             if (categorySQL_DB != null)
             {
-                // 2) Flush write-ahead logging into the main db file and close the connection
+                // Flush write-ahead logging into the main db file and close the connection
                 try { categorySQL_DB.CheckpointWAL(); } catch {}
                 categorySQL_DB.Dispose();
                 categorySQL_DB = null;
@@ -101,7 +101,7 @@ namespace SaveOSC.SQL_Integration
 
         private string databasePath(string Name)
         {
-            //Looks for folder SaveOSC_Categories to store db files at. If no folder is found, it'll create one
+            // Looks for folder SaveOSC_Categories to store db files at. If no folder is found, it'll create one
             string targetFolder = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "SaveOSC_Categories");
             if (!System.IO.Directory.Exists(targetFolder))
             {
@@ -144,13 +144,15 @@ namespace SaveOSC.SQL_Integration
             categorySQL_DB.ExportDatabase(destinationPath);
         }
 
-        /// Renames category, SQLite table, database file (and its WAL side files), and updates in-memory name.
-        /// Throws if the new name is empty, invalid, or already in use
+        // Renames category, SQLite table, database file (and its WAL side files), and updates in-memory name. Throws if the new name is empty, invalid, or already in use
         public void Rename(string newName)
         {
             newName = (newName ?? string.Empty).Trim();
-            if (string.IsNullOrWhiteSpace(newName)) return;
-            if (string.Equals(newName, categoryName, StringComparison.OrdinalIgnoreCase)) return;
+            if (string.IsNullOrWhiteSpace(newName)) 
+                return;
+
+            if (string.Equals(newName, categoryName, StringComparison.OrdinalIgnoreCase)) 
+                return;
 
             string oldDbPath = categoryDatabasePath;
             string newDbPath = databasePath(newName);
@@ -163,7 +165,10 @@ namespace SaveOSC.SQL_Integration
             categorySQL_DB.RenameTable(newName);
 
             // Checkpoint and close in order to move
-            try { categorySQL_DB.CheckpointWAL(); } catch {}
+            try 
+                { categorySQL_DB.CheckpointWAL(); } 
+            catch {}
+
             categorySQL_DB.Dispose();
             categorySQL_DB = null;
 

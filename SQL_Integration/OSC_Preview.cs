@@ -8,7 +8,7 @@ using System.Collections.ObjectModel;
 namespace SaveOSC.SQL_Integration
 {
 
-    ///Single row shown in the preview DataGrid
+    // Single row shown in the preview DataGrid
     public class PreviewItem
     {
         public string Address { get; init; } = string.Empty;
@@ -16,8 +16,7 @@ namespace SaveOSC.SQL_Integration
     }
 
 
-    /// Live preview of incoming OSC parameters
-    /// <see cref="Items"/> is ObservableCollection for UI binding; updates are then passed to the Avalonia UI thread automatically
+    // Live preview of incoming OSC parameters
     public class PreviewWindow : IDisposable
     {
         OSC_Communication OSC;
